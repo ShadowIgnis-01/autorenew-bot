@@ -3,6 +3,22 @@ from discord.ext import commands, tasks
 import requests
 import os
 from dotenv import load_dotenv
+from flask import Flask
+from threading import Thread
+
+# Flask keep_alive - Render ke liye zaroori hai
+app = Flask('')
+
+@app.route('/')
+def home():
+    return "Bot is running!"
+
+def run():
+    app.run(host='0.0.0.0', port=8080)
+
+def keep_alive():
+    t = Thread(target=run)
+    t.start()
 
 # Load token and URL from .env file
 load_dotenv()
@@ -18,7 +34,6 @@ bot = commands.Bot(command_prefix='!', intents=intents)
 @tasks.loop(hours=3)
 async def auto_renew():
     try:
-        # POST request - ye change kiya hai
         response = requests.post(RENEW_URL, timeout=30)
         if response.status_code == 200:
             print(f"[SUCCESS] Server renewed at {discord.utils.utcnow()}")
@@ -39,7 +54,6 @@ async def renew(ctx):
     """Manual renew karne ke liye !renew likho"""
     await ctx.send("🔄 Manual renew kar raha hoon...")
     try:
-        # POST request - ye change kiya hai
         response = requests.post(RENEW_URL, timeout=30)
         if response.status_code == 200:
             await ctx.send("✅ Server successfully renewed!")
@@ -53,5 +67,6 @@ async def status(ctx):
     """Bot status check karne ke liye !status likho"""
     await ctx.send("🤖 Bot is running!\n⏰ Auto-renew every 3 hours")
 
-# Run bot
+# Start keep_alive and run bot
+keep_alive()
 bot.run(TOKEN)
